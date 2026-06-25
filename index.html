@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moje Sbírka Desek</title>
+    <style>
+        /* --- MODERNÍ TEMNÝ DESIGN (CSS) --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            background-color: #121212;
+            color: #e0e0e0;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #fff;
+            font-size: 28px;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        .podnadpis {
+            text-align: center;
+            color: #888;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        h2 {
+            border-bottom: 2px solid #333;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            color: #008CBA;
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            background-color: #1e1e1e;
+            border: 2px solid #333;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #008CBA;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            background-color: #008CBA;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #005f7b;
+        }
+
+        .karta-vysledek {
+            background: #1e1e1e;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border: 1px solid #2d2d2d;
+        }
+
+        .karta-sbirka {
+            background: #181818;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            border-left: 4px solid #008CBA;
+        }
+
+        .Obal-foto {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: #2a2a2a;
+        }
+
+        .Obal-foto-mala {
+            width: 45px;
+            height: 45px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .tlacitko-smazat {
+            background-color: #b71c1c;
+            width: auto;
+            padding: 6px 12px;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .tlacitko-smazat:hover {
+            background-color: #7f0000;
+        }
+
+        .tlacitko-pridat {
+            width: auto;
+            padding: 8px 14px;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Moje Sbírka Desek 🎵</h1>
+    <p class="podnadpis">Digitální katalog vinylů a CD</p>
+
+    <div>
+        <input type="text" id="hledatInput" placeholder="Zadej název desky nebo kapely...">
+        <button id="hledatTlacitko">Hledat v databázi</button>
+    </div>
+
+    <h2>Výsledky hledání:</h2>
+    <div id="vysledky">
+        <p style="color: #666; text-align: center;">Zatím jsi nic nehledal...</p>
+    </div>
+
+    <h2>Moje aktuální sbírka:</h2>
+    <div id="mojeSbirka"></div>
+
+    <script>
+        const hledatInput = document.getElementById('hledatInput');
+        const hledatTlacitko = document.getElementById('hledatTlacitko');
+        const vysledkyDiv = document.getElementById('vysledky');
+        const mojeSbirkaDiv = document.getElementById('mojeSbirka');
+
+        // !!! SEM VLOŽ SVŮJ TOKEN Z DISCOGSU MEZI TYTO UVOZOVKY !!!
+        const DISCOGS_TOKEN = "BcIIJTeDBqDHoUJykxKuCqpwgVuQMbkUTmWhxPuD";
+
+        let mojeSbirka = [];
+
+        function nacitniSbirkuZPameti() {
+            const ulozeneDesky = localStorage.getItem('mojeHudebniSbirka');
+            if (ulozeneDesky) {
+                mojeSbirka = JSON.parse(ulozeneDesky);
+                vykresliMojiSbirku();
+            }
+        }
+
+        function vykresliMojiSbirku() {
+    if (mojeSbirka.length === 0) {
+        mojeSbirkaDiv.innerHTML = "<p style='color: #666; text-align: center;'>Zatím nemáš ve sbírce žádné desky...</p>";
+        return;
+    }
+
+    mojeSbirkaDiv.innerHTML = "";
+    mojeSbirka.forEach((deska, index) => {
+        mojeSbirkaDiv.innerHTML += `
+            <div class="karta-sbirka">
+                <img src="${deska.obrazek}" class="Obal-foto-mala">
+                <div style="flex: 1;">
+                    <h4 style="margin: 0; font-size: 14px; color: #fff;">${deska.nazev}</h4>
+                    <p style="margin: 0; color: #888; font-size: 12px;">📅 ${deska.rok} | 💿 ${deska.format || 'Neznámý'}</p>
+                </div>
+                <button onclick="smazDoSbirky(${index})" class="tlacitko-smazat">Smazat</button>
+            </div>
+        `;
+    });
+}
+        function ulozDoSbirky(nazev, rok, obrazek, format) {
+    const novaDeska = { nazev: nazev, rok: rok, obrazek: obrazek, format: format };
+    mojeSbirka.push(novaDeska);
+    localStorage.setItem('mojeHudebniSbirka', JSON.stringify(mojeSbirka));
+    vykresliMojiSbirku();
+    alert(`Deska "${nazev}" byla úspěšně přidána!`);
+}
+
+        function smazDoSbirky(index) {
+            mojeSbirka.splice(index, 1);
+            localStorage.setItem('mojeHudebniSbirka', JSON.stringify(mojeSbirka));
+            vykresliMojiSbirku();
+        }
+
+        hledatTlacitko.addEventListener('click', function() {
+            const text = hledatInput.value;
+
+            if (text === "") {
+                alert("Nejdřív musíš napsat název desky!");
+                return;
+            }
+
+            vysledkyDiv.innerHTML = "<p style='text-align: center; color: #888;'>⏳ Hledám na Discogs...</p>";
+
+            const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(text)}&type=release&per_page=10&token=${DISCOGS_TOKEN}`;
+
+            fetch(url)
+                .then(odpoved => {
+                    if (!odpoved.ok) throw new Error("Problém s připojením k Discogs.");
+                    return odpoved.json();
+                })
+                .then(data => {
+                    vysledkyDiv.innerHTML = "";
+                    const nalezeneDesky = data.results;
+
+                    if (!nalezeneDesky || nalezeneDesky.length === 0) {
+                        vysledkyDiv.innerHTML = "<p style='text-align: center; color: #666;'>❌ Nic jsme nenašli.</p>";
+                        return;
+                    }
+
+                    nalezeneDesky.forEach(deska => {
+                        const celyNazev = deska.title;
+                        const rok = deska.year || "Neznámý";
+                        const zeme = deska.country || "Neznámá";
+                        const obrazekUrl = deska.thumb || "https://via.placeholder.com/150?text=Bez+obalu";
+                        
+                        // Tady se vytahují ty nové informace
+                        const format = deska.format ? deska.format[0] : "Neznámý";
+                        const zanr = deska.genre ? deska.genre[0] : "Neznámý";
+
+                        vysledkyDiv.innerHTML += `
+                            <div class="karta-vysledek">
+                                <img src="${obrazekUrl}" class="Obal-foto">
+                                <div style="flex: 1;">
+                                    <h3 style="margin: 0 0 5px 0; font-size: 15px; color: #fff;">${celyNazev}</h3>
+                                    <p style="margin: 0; color: #aaa; font-size: 13px;">📅 ${rok} | 🌍 ${zeme}</p>
+                                    <p style="margin: 3px 0 0 0; color: #008CBA; font-size: 12px; font-weight: bold;">💿 ${format} | 🏷️ ${zanr}</p>
+                                    <button onclick="ulozDoSbirky('${celyNazev.replace(/'/g, "\\'")}', '${rok}', '${obrazekUrl}', '${format}')" class="tlacitko-pridat">
+                                        ➕ Přidat
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                })
+                .catch(chyba => {
+                    vysledkyDiv.innerHTML = `<p style="color: #ff3333; text-align: center;">❌ Chyba: ${chyba.message}</p>`;
+                });
+        });
+
+        nacitniSbirkuZPameti();
+    </script>
+</body>
+</html>
